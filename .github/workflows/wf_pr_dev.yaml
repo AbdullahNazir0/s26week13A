@@ -1,15 +1,49 @@
+# name of workflow
 name: wf_pr_develop
+
+# event on which the workflow will run/execute
 on:
+  # name of event
   pull_request:
+    # if we dont specify branches, the workflow will run on every pull request, no matter which branch it is targeting
+    # since we specified develop branch, the workflow will run only when a pull request is targeting the develop branch
+    # basically its a filter on pull request event, it will run only when the pull request is targeting the develop branch
     branches:
       - develop
+
+# actions to be performed when the workflow is triggered
+# can be one or more than one
 jobs:
+  # name of job
   pr_dev_job:
+    # specifying the type of runner on which the job will run, in our case we are using ubuntu-latest, which is a virtual environment provided by GitHub Actions that runs the latest version of Ubuntu
+    # It means it will run on a vm that has the latest version of Ubuntu installed, and it will have all the necessary tools and dependencies pre-installed to run our workflow
+    # we have to mention this for every job, because different jobs can run on different types of runners, for example one job can run on ubuntu-latest and another job can run on windows-latest
+    # but we usually prefer ubuntu (linux), since it's cheaper and faster than windows, and it has better support for open source tools and technologies
     runs-on: ubuntu-latest
+
+    # all these steps will be executed sequentially, one after another, in the same order as they are defined here
+    # it is a list
     steps:
+        # name of step
+        # optional, a step can exist without name
+        # but preferred to enhance readability and makes logs understandable.
+        # Recommended to add name always
+        # each step is a list item, which is a map
       - name: Clone Repository
+        # we are using a ready made (pre-defined/built-in) action here, which is provided by GitHub Actions, to clone the repository on the runner (vm) where the workflow is running
+        # instead of writing our own code to clone the repository, we can use this action, which is a wrapper around git clone command, and it will handle all the authentication and other details for us
+        # if we are writing Actions in configuration it means we are talking about platform (Github Actions)
+        # but if we are writing actions, it means we are talking about custom (ready made) actions, which are reusable components that can be used in multiple workflows, and they can be written in any programming language, and they can be published on GitHub Marketplace for others to use
+        # the most frequently used action is actions/checkout@v6
+        # it will clone and cd in the cloned directory, so your repo will become your working directory.
         uses: actions/checkout@v6
+
       - name: Install Project Dependencies
+        # if its a shell command, that needs to be passed to the terminal or os of the runner vm, then we use run keyword, and we can write any shell command here, which will be executed on the terminal of the runner vm
+        # we are using the npm command to install the project dependencies, which are defined in the package.json file of the project
+        # npm ci means clean install, it will remove the node_modules folder and package-lock.json file, and then it will install the dependencies from scratch, based on the package.json file, and it will create a new package-lock.json file with the exact versions of the dependencies that were installed
+        # the equivalent command in pnpm is pnpm install --frozen-lockfile, it will do the same thing as npm ci, it will remove the node_modules folder and pnpm-lock.yaml file, and then it will install the dependencies from scratch, based on the package.json file, and it will create a new pnpm-lock.yaml file with the exact versions of the dependencies that were installed
         run: npm ci
       - name: Lint HTML Filesx
         run: npx htmlhint **/*.html
@@ -18,13 +52,23 @@ jobs:
       - name: Build Website
         run: npx parcel build "source/index.html" --dist-dir "dist" --public-url "/"
       - name: Build Docker Image
-        run: docker image build . -t imranucp/seg1w12b:v01
+        run: docker image build . -t abdullahnazir0/seg1w12b:v01
       - name: See the Image
         run: docker image ls
       - name: Login to Docker Hub
+        # since we are writing on docker hub, we need to be authenticated.
+        # And since is's a frequent action , there is a ready made action for it, which is provided by Docker, to login to Docker Hub, and it will handle all the authentication and other details for us
         uses: docker/login-action@v4
+        # we can relate step as function 
+        # so this step requires parameters to be passed to it, which are username and password, and we can pass them using with keyword, and we can use the secrets and vars to pass the values securely, without hardcoding them in the workflow file
         with:
+          # predefined key used by docker ready made action
+          # ${{ }} is known as expression syntax in github actions yaml file
+          # we can add values dynamically at run times.
+          # vars are used for non-sensitive values, which can be accessed by anyone who has access to the repository, and they are defined in the repository settings under the "Variables" section, and they are not encrypted, so they should not contain any sensitive information.
           username: ${{ vars.DOCKERHUB_USERNAME }}
+          # secrets are used for sensitive values, which should not be accessed by anyone who has access to the repository, and they are defined in the repository settings under the "Secrets" section, and they are encrypted, so they should contain any sensitive information, such as passwords, tokens, keys, etc.
+          # predefined key used by docker ready made action
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Push Docker Image on the Docker Hub
         run: docker image push imranucp/seg1w12b:v01
